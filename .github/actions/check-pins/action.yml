@@ -1,0 +1,8 @@
+name: Check submodule pins
+description: Refuse a submodule pin that goes backwards from the released one.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/check.sh" origin/main'
