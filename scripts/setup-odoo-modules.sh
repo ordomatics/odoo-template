@@ -318,6 +318,22 @@ SQL
     done < <(pending_renames)
 }
 
+# ─── Columns an upgrade would drop ──────────────────────────────────────────
+# Old code on a newer database erases the data of every field it lacks
+# (2026-11-26). Only a certain loss stops the upgrade: a check that cannot run
+# must not block a release.
+COLUMN_CHECK="${COLUMN_CHECK:-/tmp/check_column_drops.py}"
+
+check_column_drops() {
+    local rc=0
+    timeout 300 python3 "$COLUMN_CHECK" "$ODOO_CONFIG" "$DB_NAME" "$@" || rc=$?
+    case "$rc" in
+        0) ;;
+        3) return 1 ;;
+        *) echo "⚠️  The column check could not run (exit $rc); continuing without it" ;;
+    esac
+}
+
 # ─── Main ───────────────────────────────────────────────────────────────────
 
 main() {
@@ -412,6 +428,9 @@ main() {
     [ ${#to_init[@]} -gt 0 ]   && args+=(--init="$(IFS=,; echo "${to_init[*]}")")
     [ ${#to_update[@]} -gt 0 ] && args+=(--update="$(IFS=,; echo "${to_update[*]}")")
 
+    # Already done by the upgrade Job before it stopped the site.
+    [ "${COLUMNS_CHECKED:-}" = "true" ] || check_column_drops "${to_init[@]}" || exit 1
+
     echo "📥 Installing:  ${to_init[*]:-none}"
     echo "🔄 Upgrading:   ${to_update[*]:-none}"
 
@@ -447,10 +466,11 @@ main() {
 
 case "${1:-}" in
     --help|-h)
-        echo "Usage: $0 [--help|--core-only|--plan|--verify|--debug]"
+        echo "Usage: $0 [--help|--core-only|--plan|--check|--verify|--debug]"
         echo "  (no args)    Install/upgrade all modules (idempotent)"
         echo "  --core-only  Install only core modules (no custom)"
         echo "  --plan       Print none if a deploy would change nothing, else changes"
+        echo "  --check      Fail if an upgrade would drop columns that hold data"
         echo "  --verify     Show installed module states from DB"
         echo "  --debug      Show addons paths and available modules"
         exit 0
@@ -468,6 +488,12 @@ case "${1:-}" in
         wait_for_db >/dev/null
         if ! db_initialized; then echo changes; exit 0; fi
         main | tail -1
+        ;;
+    --check)
+        wait_for_db >/dev/null
+        db_initialized || exit 0
+        # shellcheck disable=SC2046 # one module name per word
+        check_column_drops $(printf '%s\n' "${ALL_MODULES[@]}"; scan_infra_modules)
         ;;
     --verify)
         wait_for_db

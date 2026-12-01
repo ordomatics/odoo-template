@@ -56,6 +56,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 COPY --chown=odoo:odoo ./addons /mnt/extra-addons
 
 COPY ./scripts/setup-odoo-modules.sh /tmp/setup-odoo-modules.sh
+COPY ./scripts/check_column_drops.py /tmp/check_column_drops.py
 COPY ./modules.cfg /tmp/modules.cfg
 COPY ./entrypoint.sh /entrypoint.sh
 COPY ./odoo.conf.template /etc/odoo/odoo.conf.template
