@@ -11,7 +11,6 @@ aiofiles
 requests>=2.25.0
 pandas>=2.2
 openpyxl>=3.1
-pyOpenSSL>=24.2.1
 # odoo-llm core
 PyMuPDF
 anthropic

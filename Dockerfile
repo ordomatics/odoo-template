@@ -19,7 +19,9 @@ RUN apt-get update && \
       gosu \
       curl \
       gnupg \
-      unixodbc-dev && \
+      unixodbc-dev \
+      locales && \
+    locale-gen en_US.UTF-8 && \
     curl https://packages.microsoft.com/keys/microsoft.asc | \
       gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg && \
     . /etc/os-release && \
@@ -32,6 +34,7 @@ RUN apt-get update && \
     chown -R odoo:odoo /var/log/odoo /mnt /var/lib/odoo && \
     chmod 755 /var/log/odoo
 
+# Generated above: the official 17.0, 19.0 and 20.0 images ship only C.utf8.
 ENV LANG=en_US.UTF-8 \
     LANGUAGE=en_US:en \
     LC_ALL=en_US.UTF-8
@@ -44,10 +47,13 @@ COPY ./requirements.txt /tmp/requirements.txt
 # --break-system-packages (PEP 668) is only understood by pip 23.0.1+ — this
 # image's base OS and pip version determine whether it's needed or valid,
 # so detect support instead of hardcoding it.
+# The libraries Odoo core imports stay at the image's versions: upgrading them
+# broke Odoo 17 (lxml.html.clean), 19 and 20 (cryptography, pypdf).
 RUN --mount=type=cache,target=/root/.cache/pip \
     PIP_BREAK_FLAG=""; \
     pip3 install --help 2>&1 | grep -q -- "--break-system-packages" && PIP_BREAK_FLAG="--break-system-packages"; \
-    pip3 install $PIP_BREAK_FLAG --ignore-installed -r /tmp/requirements.txt
+    pip3 freeze 2>/dev/null | grep -iE '^(cryptography|pyopenssl|pypdf|pypdf2|lxml|lxml-html-clean|pillow|reportlab|werkzeug|psycopg2|gevent|greenlet|babel|docutils|libsass|rjsmin|markupsafe|zeep|passlib|pycairo|rlpycairo|python-ldap|psutil)==' > /tmp/odoo-core.txt; \
+    pip3 install $PIP_BREAK_FLAG --ignore-installed -c /tmp/odoo-core.txt -r /tmp/requirements.txt
 
 # addons/ mirrors /mnt/extra-addons/ — sparse-checked-out per .gitmodules'
 # sparseCheckout keys (see scripts/setup-submodules.sh, applied by CI before
