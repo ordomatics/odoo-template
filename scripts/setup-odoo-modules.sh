@@ -218,7 +218,7 @@ for path in paths:
         if os.path.isfile(os.path.join(path, name, '__manifest__.py')):
             found[name] = os.path.join(path, name)   # first on the path wins, as in Odoo
 sums = {name: digest(root) for name, root in sorted(found.items())}
-sums['__odoo__'] = digest(os.path.dirname(odoo.__file__), skip=('addons',))
+sums['__odoo__'] = digest(next(iter(odoo.__path__)), skip=('addons',))  # odoo is a namespace package since 19.0
 print(json.dumps(sums, sort_keys=True))
 PY
 }
