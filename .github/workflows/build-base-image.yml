@@ -12,7 +12,7 @@ name: Build generic base image
 
 on:
   push:
-    branches: [18.0]
+    branches: [17.0]
 
 jobs:
   build:
@@ -30,14 +30,14 @@ jobs:
       # dependency of one of the infra addons.
       - name: Fetch storage modules
         run: |
-          git clone --depth 1 --branch 18.0 https://github.com/ordomatics/storage.git addons/storage
+          git clone --depth 1 --branch 17.0 https://github.com/ordomatics/storage.git addons/storage
           rm -rf addons/storage/.git
 
       # Public mirror of OCA/server-env — provides server_environment, a
       # dependency of fs_storage from the storage clone above.
       - name: Fetch server-env modules
         run: |
-          git clone --depth 1 --branch 18.0 https://github.com/ordomatics/server-env.git addons/server-env
+          git clone --depth 1 --branch 17.0 https://github.com/ordomatics/server-env.git addons/server-env
           rm -rf addons/server-env/.git
 
       - name: Set up Docker Buildx
@@ -61,8 +61,8 @@ jobs:
           push: true
           # The second never moves: apps with no CI of their own are pinned to it.
           tags: |
-            ordomatics/odoo:18.0
-            ordomatics/odoo:18.0-${{ steps.version.outputs.sha }}
+            ordomatics/odoo:17.0
+            ordomatics/odoo:17.0-${{ steps.version.outputs.sha }}
           platforms: linux/amd64
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -70,4 +70,4 @@ jobs:
       - name: Summary
         run: |
           echo "### Base image published" >> $GITHUB_STEP_SUMMARY
-          echo "**Image:** \`ordomatics/odoo:18.0\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Image:** \`ordomatics/odoo:17.0\`" >> $GITHUB_STEP_SUMMARY

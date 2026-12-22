@@ -1,12 +1,12 @@
-# Generic Odoo 18.0 base image — deployment tooling (entrypoint, module-setup
+# Generic Odoo 17.0 base image — deployment tooling (entrypoint, module-setup
 # script, config templating) baked in, but NO proprietary addons. Published
-# as ordomatics/odoo:18.0 on Docker Hub (public). Used as:
+# as ordomatics/odoo:17.0 on Docker Hub (public). Used as:
 #   1. The seed image for every new Tier2 client's first onboarding, before
 #      their own CI has produced a real image.
 #   2. The FROM base for client forks of this template (see main/dev
 #      branches) — so a client's own image never depends on Ordomatics's
 #      own internal, proprietary image (ordomatics/clients/ordomatics).
-FROM odoo:18.0
+FROM odoo:17.0
 
 USER root
 
@@ -22,12 +22,13 @@ RUN apt-get update && \
       unixodbc-dev && \
     curl https://packages.microsoft.com/keys/microsoft.asc | \
       gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg && \
-    curl https://packages.microsoft.com/config/debian/12/prod.list \
+    . /etc/os-release && \
+    curl -fsSL "https://packages.microsoft.com/config/${ID}/${VERSION_ID}/prod.list" \
       > /etc/apt/sources.list.d/mssql-release.list && \
     apt-get update && \
     ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18 && \
     rm -rf /var/lib/apt/lists/* && \
-    mkdir -p /var/log/odoo /mnt/extra-addons /var/lib/odoo/addons/18.0 && \
+    mkdir -p /var/log/odoo /mnt/extra-addons /var/lib/odoo/addons/17.0 && \
     chown -R odoo:odoo /var/log/odoo /mnt /var/lib/odoo && \
     chmod 755 /var/log/odoo
 
@@ -41,8 +42,7 @@ COPY ./requirements.txt /tmp/requirements.txt
 # fail with "Cannot uninstall ... RECORD file not found". Sidesteps all of
 # them at once instead of allowlisting each by name.
 # --break-system-packages (PEP 668) is only understood by pip 23.0.1+ — this
-# image's base OS (Ubuntu 22.04 for odoo:17.0's pip 22.0.2, Debian 12 for
-# odoo:18.0/19.0's newer pip) determines whether it's needed or even valid,
+# image's base OS and pip version determine whether it's needed or valid,
 # so detect support instead of hardcoding it.
 RUN --mount=type=cache,target=/root/.cache/pip \
     PIP_BREAK_FLAG=""; \
