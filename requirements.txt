@@ -42,7 +42,9 @@ replicate
 # OCA modules' migration scripts (dms, queue_job) import it on upgrade
 openupgradelib
 # OCA storage (fs_attachment_s3)
-fsspec[s3]
+fsspec[s3]>=2025.3.0
+s3fs>=2025.3.0
+python_slugify
 # WAV→MP3 conversion for WhatsApp audio (replaces ffmpeg)
 lameenc
 # MSSQL / SQL Server (llm_mssql — ODBC Driver 18 installed in Dockerfile)
