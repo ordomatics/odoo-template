@@ -6,7 +6,7 @@
 [submodule "addons/odoo-llm"]
 	path = addons/odoo-llm
 	url = https://github.com/moctarjallo/odoo-llm.git
-	sparseCheckout = llm/* llm_tool/* llm_thread/* web_json_editor/* llm_mcp_server/* llm_assistant/*
+	sparseCheckout = llm/* llm_tool/* llm_thread/* web_json_editor/* llm_mcp_server/* llm_assistant/* llm_anthropic/* llm_nomic/*
 	branch = 20.0
 [submodule "addons/oca/queue"]
 	path = addons/oca/queue
