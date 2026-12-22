@@ -2,34 +2,32 @@
 	path = addons/ordomatics
 	url = https://github.com/ordomatics/ordomatics.git
 	sparseCheckout = n8n_connector/* n8n_crm/* llm_mssql/* llm_n8n/* ordomatics/* llm_ordomatics/*
+	branch = 20.0
 [submodule "addons/odoo-llm"]
 	path = addons/odoo-llm
 	url = https://github.com/moctarjallo/odoo-llm.git
-	sparseCheckout = llm/* llm_thread/* llm_tool/* llm_assistant/* llm_mcp_server/* web_json_editor/* llm_generate/* llm_generate_job/* llm_anthropic/* llm_fal_ai/* llm_odoo/* llm_tool_product/* llm_store/* llm_knowledge/* llm_pgvector/* llm_mcp_client/* llm_nomic/* llm_ollama/* llm_skills/* llm_transcribe/* llm_transcribe_job/*
+	sparseCheckout = llm/* llm_tool/* llm_thread/* web_json_editor/* llm_mcp_server/* llm_assistant/*
+	branch = 20.0
 [submodule "addons/oca/queue"]
 	path = addons/oca/queue
 	url = https://github.com/moctarjallo/queue.git
-	branch = 18.0
+	branch = 20.0
 	sparseCheckout = queue_job/*
 [submodule "addons/oca/rest-framework"]
 	path = addons/oca/rest-framework
 	url = https://github.com/OCA/rest-framework.git
-	branch = 18.0
+	branch = 20.0
 	sparseCheckout = fastapi/*
-[submodule "addons/oca/web-api"]
-	path = addons/oca/web-api
-	url = https://github.com/OCA/web-api.git
-	branch = 18.0
-	sparseCheckout = endpoint_route_handler/*
 [submodule "addons/oca/dms"]
 	path = addons/oca/dms
 	url = https://github.com/OCA/dms.git
-	branch = 18.0
+	branch = 20.0
 	sparseCheckout = dms/*
 [submodule "addons/infra"]
 	path = addons/infra
 	url = https://github.com/ordomatics/infra.git
+	branch = 20.0
 [submodule "addons/auth"]
 	path = addons/auth
 	url = https://github.com/ordomatics/auth.git
-	branch = main
+	branch = 20.0

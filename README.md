@@ -1,12 +1,12 @@
-# ordomatics/odoo — generic base image (this branch: 18.0)
+# ordomatics/odoo — generic base image (this branch: 20.0)
 
-This branch builds `ordomatics/odoo:18.0` (Docker Hub) — a generic,
-public Odoo 18.0 image with Ordomatics's deployment tooling baked in
+This branch builds `ordomatics/odoo:20.0` (Docker Hub) — a generic,
+public Odoo 20.0 image with Ordomatics's deployment tooling baked in
 (entrypoint, module-setup script, config templating) but **no proprietary
 addons**. It is not itself a client template — see `main`/`dev` on this
 same repo for that (the "Use this template" branches, `FROM` this image).
 The current default/`:latest` version is `19.0` — pin this specific tag if
-you need Odoo 18.0.
+you need Odoo 20.0.
 
 Used as:
 1. The seed image for every new Tier2 client's first onboarding, before
@@ -16,7 +16,7 @@ Used as:
 
 ## What's baked in
 
-- Odoo 18.0 core + `crm`, `queue_job` (required by `server_wide_modules`)
+- Odoo 20.0 core + `crm`, `queue_job` (required by `server_wide_modules`)
 - `session_redis`, `bus_keepalive` — generic infra (post_load hooks,
   required by `odoo.conf.template`)
 - `n8n_connector`, `n8n_crm` — standalone n8n integration
@@ -83,7 +83,7 @@ Access Odoo at `http://localhost:8069` (direct) or `http://localhost:8070`
 ```
 .
 ├── .github/workflows/
-│   └── ci.yaml                  # Builds + pushes ordomatics/odoo:18.0 on push
+│   └── ci.yaml                  # Builds + pushes ordomatics/odoo:20.0 on push
 ├── addons/                     # Submodules, sparse-checked-out (see .gitmodules)
 │   ├── ordomatics/              # session_redis, bus_keepalive, n8n_*, llm_mssql, llm_n8n
 │   ├── odoo-llm/                 # llm, llm_tool, llm_thread, llm_mcp_server, llm_assistant, web_json_editor
@@ -108,6 +108,6 @@ Access Odoo at `http://localhost:8069` (direct) or `http://localhost:8070`
 
 ```bash
 ./scripts/setup-submodules.sh
-docker build -t ordomatics-odoo-base:18.0 .
-docker run --rm -e ADMIN_PASSWD=test ordomatics-odoo-base:18.0 odoo --version
+docker build -t ordomatics-odoo-base:20.0 .
+docker run --rm -e ADMIN_PASSWD=test ordomatics-odoo-base:20.0 odoo --version
 ```
