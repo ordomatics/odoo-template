@@ -105,6 +105,52 @@ db_initialized() {
     psql_run -d "$DB_NAME" -c "SELECT 1 FROM ir_module_module LIMIT 1" >/dev/null 2>&1
 }
 
+# A first install that stopped midway left its files on a pod that is gone,
+# while the database still points at them. A new database holds nothing worth
+# keeping, so a table marks it until the first install finishes, and a run that
+# finds the mark starts it again.
+FIRST_INSTALL_MARK="ordomatics_first_install"
+
+first_install_unfinished() {
+    [ "$(psql_run -d "$DB_NAME" -tAc "SELECT to_regclass('public.$FIRST_INSTALL_MARK') IS NOT NULL" 2>/dev/null)" = "t" ]
+}
+
+# Everything this user owns in public, but not what belongs to an extension:
+# pgvector may be an administrator's, which DROP SCHEMA would have to remove.
+# One statement each, foreign keys first: in a single transaction a thousand
+# tables run out of lock slots.
+empty_database() {
+    psql_run -d "$DB_NAME" -q -v ON_ERROR_STOP=1 <<'SQL'
+SET client_min_messages = warning;
+CREATE TEMP VIEW mine AS
+    SELECT c.oid, c.relkind FROM pg_class c
+    WHERE c.relnamespace = 'public'::regnamespace AND pg_has_role(c.relowner, 'USAGE')
+      AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass
+                      AND d.objid = c.oid AND d.deptype = 'e');
+SELECT format('ALTER TABLE %s %s', k.conrelid::regclass,
+              string_agg(format('DROP CONSTRAINT IF EXISTS %I', k.conname), ', '))
+FROM pg_constraint k JOIN mine m ON m.oid = k.conrelid
+WHERE k.contype = 'f' GROUP BY k.conrelid
+\gexec
+SELECT format('DROP %s IF EXISTS %s CASCADE', CASE relkind WHEN 'v' THEN 'VIEW'
+    WHEN 'm' THEN 'MATERIALIZED VIEW' WHEN 'S' THEN 'SEQUENCE' WHEN 'f' THEN 'FOREIGN TABLE'
+    ELSE 'TABLE' END, oid::regclass)
+FROM mine WHERE relkind IN ('v', 'm', 'r', 'p', 'f', 'S') ORDER BY relkind NOT IN ('v', 'm')
+\gexec
+SELECT format('DROP %s IF EXISTS %s CASCADE', CASE p.prokind WHEN 'a' THEN 'AGGREGATE'
+    WHEN 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END, p.oid::regprocedure)
+FROM pg_proc p
+WHERE p.pronamespace = 'public'::regnamespace AND pg_has_role(p.proowner, 'USAGE')
+  AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass
+                  AND d.objid = p.oid AND d.deptype = 'e')
+\gexec
+SQL
+}
+
+first_install_done() {
+    psql_run -d "$DB_NAME" -q -c "DROP TABLE IF EXISTS $FIRST_INSTALL_MARK" >/dev/null
+}
+
 odoo_run() {
     PYTHONUNBUFFERED=1 timeout "$SETUP_TIMEOUT" odoo \
         --config="$ODOO_CONFIG" \
@@ -347,11 +393,17 @@ main() {
     echo "📦 Modules: ${all_modules[*]}"
 
     wait_for_db
+    if first_install_unfinished; then
+        [ "$PLAN_ONLY" = "true" ] && { echo changes; return 0; }
+        echo "♻️  The first install did not finish: starting this database again"
+        empty_database
+    fi
     # A plan only reads.
     [ "$PLAN_ONLY" = "true" ] || cleanup_stale_assets
 
     # Seed the database if this is a fresh install
     if ! db_initialized; then
+        psql_run -d "$DB_NAME" -q -v ON_ERROR_STOP=1 -c "CREATE TABLE $FIRST_INSTALL_MARK ()"
         echo "🔧 Fresh database — seeding with base module..."
         odoo_run --init=base --log-level=warn
         echo "✅ Base seeded"
@@ -420,6 +472,7 @@ main() {
         store_checksums "$CURRENT_CHECKSUMS"
         set_base_url
         run_infra_bootstraps
+        first_install_done
         return 0
     fi
 
@@ -458,6 +511,7 @@ main() {
     # before the bootstraps, which read web.base.url.
     set_base_url
     run_infra_bootstraps
+    first_install_done
 
     echo "✨ Module setup complete!"
 }
@@ -492,6 +546,7 @@ case "${1:-}" in
     --check)
         wait_for_db >/dev/null
         db_initialized || exit 0
+        first_install_unfinished && exit 0
         # shellcheck disable=SC2046 # one module name per word
         check_column_drops $(printf '%s\n' "${ALL_MODULES[@]}"; scan_infra_modules)
         ;;
