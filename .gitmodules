@@ -1,7 +1,7 @@
 [submodule "addons/ordomatics"]
 	path = addons/ordomatics
 	url = https://github.com/ordomatics/ordomatics.git
-	sparseCheckout = n8n_connector/* n8n_crm/* llm_mssql/* llm_n8n/* ordomatics/* llm_ordomatics/*
+	sparseCheckout = n8n_connector/* n8n_crm/* llm_mssql/* llm_n8n/* ordomatics/* llm_ordomatics/* mail_ordomatics/* sms_ordomatics/* voip_ordomatics/*
 [submodule "addons/odoo-llm"]
 	path = addons/odoo-llm
 	url = https://github.com/moctarjallo/odoo-llm.git
