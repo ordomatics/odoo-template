@@ -11,6 +11,7 @@ FROM odoo:20.0
 USER root
 
 # unixodbc-dev + msodbcsql18: needed for pyodbc (llm_mssql).
+# ffmpeg: WhatsApp voice notes are converted to OGG Opus before they're sent.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       postgresql-client \
@@ -19,6 +20,7 @@ RUN apt-get update && \
       gosu \
       curl \
       gnupg \
+      ffmpeg \
       unixodbc-dev \
       locales && \
     locale-gen en_US.UTF-8 && \
